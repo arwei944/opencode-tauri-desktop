@@ -1,0 +1,69 @@
+name: Build Tauri App
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Build Platform'
+        required: true
+        default: 'windows-latest'
+        type: choice
+        options:
+          - windows-latest
+          - macos-latest
+
+jobs:
+  build:
+    name: Build (${{ inputs.platform }})
+    runs-on: ${{ inputs.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          npm install
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          npm install
+
+      - name: Build Tauri app (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          npm run tauri build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Tauri app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          npm run tauri build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload artifacts (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-tauri-windows
+          path: src-tauri/target/release/bundle/msi/*.msi
+          retention-days: 7
+
+      - name: Upload artifacts (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-tauri-macos
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          retention-days: 7
